@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package parallel;
+
+// Service 1: Hello World Repeater
+service HelloWorldService {
+  rpc SayHelloWorld(HelloWorldRequest) returns (HelloWorldResponse);
+}
+
+message HelloWorldRequest {
+  int32 repetitions = 1;  // How many times to say Hello World
+  int64 time_sent = 2;     // Timestamp when client sent request (milliseconds)
+}
+
+message HelloWorldResponse {
+  string result = 1;           // Result message
+  int32 count = 2;             // Number of times executed
+  int64 time_sent = 3;         // Echo back time_sent
+  int64 time_received = 4;     // Timestamp when server received request
+  int64 time_completed = 5;    // Timestamp when server completed
+  double execution_time_ms = 6; // Server-side execution time in milliseconds
+  bool success = 7;
+  string error_message = 8;
+}
+
+// Service 2: Prime Number Finder
+service PrimeNumberService {
+  rpc FindPrimes(PrimeNumberRequest) returns (PrimeNumberResponse);
+}
+
+message PrimeNumberRequest {
+  int32 start = 1;         // Start of range
+  int32 end = 2;           // End of range
+  int64 time_sent = 3;     // Timestamp when client sent request
+}
+
+message PrimeNumberResponse {
+  repeated int32 primes = 1;   // List of prime numbers found
+  int32 count = 2;             // Count of primes
+  int64 time_sent = 3;         // Echo back time_sent
+  int64 time_received = 4;     // Timestamp when server received
+  int64 time_completed = 5;    // Timestamp when server completed
+  double execution_time_ms = 6; // Server-side execution time
+  bool success = 7;
+  string error_message = 8;
+}
+
+// Service 3: String Reverser
+service StringReverseService {
+  rpc ReverseString(StringReverseRequest) returns (StringReverseResponse);
+}
+
+message StringReverseRequest {
+  string text = 1;         // Text to reverse
+  int32 repetitions = 2;   // How many times to reverse
+  int64 time_sent = 3;     // Timestamp when client sent request
+}
+
+message StringReverseResponse {
+  string result = 1;           // Reversed string
+  int32 count = 2;             // Number of reversals performed
+  int64 time_sent = 3;         // Echo back time_sent
+  int64 time_received = 4;     // Timestamp when server received
+  int64 time_completed = 5;    // Timestamp when server completed
+  double execution_time_ms = 6; // Server-side execution time
+  bool success = 7;
+  string error_message = 8;
+}
+

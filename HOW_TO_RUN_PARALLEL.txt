@@ -1,0 +1,250 @@
+===============================================================================
+HOW TO RUN PARALLEL COMPUTING SERVICES
+===============================================================================
+
+PROJECT: Parallel Computing with 3 Different Services
+TYPE: Heterogeneous Parallel Computing (NOT MapReduce)
+
+===============================================================================
+WHAT THIS DOES
+===============================================================================
+
+Runs 3 DIFFERENT services in parallel:
+  1. Hello World Service (Port 50051) - Prints "Hello World" N times
+  2. Prime Number Finder (Port 50052) - Finds primes in range 1-10000
+  3. String Reverser (Port 50053) - Reverses a string N times
+
+Each service:
+  ✓ Runs independently
+  ✓ Does a DIFFERENT task
+  ✓ Measures time_sent and time_received
+  ✓ Reports execution time and network overhead
+
+===============================================================================
+METHOD 1: LOCAL TESTING (EASIEST - NO DOCKER)
+===============================================================================
+
+Step 1: Open terminal and navigate to project
+        cd "C:\Users\User\OneDrive\Documents\Projects Git Hub\CST435"
+
+Step 2: Run the automated test script:
+        python test_parallel_local.py
+
+Step 3: Watch the output showing:
+        - All 3 services starting
+        - Service 1: Hello World results
+        - Service 2: Prime numbers found
+        - Service 3: String reversed
+        - Performance comparison table
+
+Step 4: Services automatically stop when done
+
+DONE! ✅
+
+===============================================================================
+METHOD 2: MANUAL LOCAL TESTING (MORE CONTROL)
+===============================================================================
+
+Step 1: Open 4 SEPARATE terminals
+
+Step 2: In Terminal 1 - Start Hello World Service:
+        cd "C:\Users\User\OneDrive\Documents\Projects Git Hub\CST435"
+        python worker_helloworld.py --port 50051 --id hello-1
+
+Step 3: In Terminal 2 - Start Prime Number Service:
+        cd "C:\Users\User\OneDrive\Documents\Projects Git Hub\CST435"
+        python worker_prime.py --port 50052 --id prime-1
+
+Step 4: In Terminal 3 - Start String Reverse Service:
+        cd "C:\Users\User\OneDrive\Documents\Projects Git Hub\CST435"
+        python worker_reverse.py --port 50053 --id reverse-1
+
+Step 5: In Terminal 4 - Run the client:
+        cd "C:\Users\User\OneDrive\Documents\Projects Git Hub\CST435"
+        python parallel_client.py
+
+Step 6: View results in Terminal 4
+
+Step 7: Press Ctrl+C in Terminals 1, 2, 3 to stop services
+
+DONE! ✅
+
+===============================================================================
+METHOD 3: DOCKER CONTAINERS (DISTRIBUTED)
+===============================================================================
+
+Step 1: Make sure Docker Desktop is running
+
+Step 2: Open terminal and navigate to project:
+        cd "C:\Users\User\OneDrive\Documents\Projects Git Hub\CST435"
+
+Step 3: Build and start all 3 containers:
+        docker-compose -f docker-compose-parallel.yml up -d
+
+Step 4: Wait 5 seconds for containers to initialize
+
+Step 5: Check containers are running:
+        docker-compose -f docker-compose-parallel.yml ps 
+
+Step 6: Run the client:
+        python parallel_client.py
+
+Step 7: View results
+
+Step 8: Stop containers:
+        docker-compose -f docker-compose-parallel.yml down
+
+DONE! ✅
+
+===============================================================================
+EXPECTED RESULTS
+===============================================================================
+
+SERVICE 1: HELLO WORLD
+-----------------------
+- Completes 100 "Hello World" iterations
+- Execution Time: ~1-2 ms (very fast)
+- Round Trip: ~50-400 ms
+- Network Overhead: ~50-400 ms
+
+SERVICE 2: PRIME NUMBER FINDER
+-------------------------------
+- Finds all primes from 1 to 10,000
+- Result: 1,229 prime numbers
+- Execution Time: ~30-50 ms (slowest - CPU intensive!)
+- Round Trip: ~100-500 ms
+- Network Overhead: ~50-400 ms
+
+SERVICE 3: STRING REVERSER
+---------------------------
+- Reverses string 1,000 times
+- Execution Time: ~1-2 ms (fast)
+- Round Trip: ~50-200 ms (fastest overall)
+- Network Overhead: ~50-200 ms
+
+PERFORMANCE COMPARISON TABLE:
+Service              Execution (ms)  Round Trip (ms)    Network OH (ms)
+------------------------------------------------------------------------
+Hello World          1.00            367.00             366.00         
+Prime Finder         31.61           417.00             385.39         
+String Reverser      1.01            58.00              56.99          
+
+ANALYSIS:
+- Fastest: Hello World or String Reverser (~1 ms)
+- Slowest: Prime Finder (~30+ ms) - because it's CPU-intensive
+- Average Execution: ~11 ms
+- Average Network Overhead: ~270 ms
+
+===============================================================================
+TIMING METRICS EXPLAINED
+===============================================================================
+
+For each service, you'll see:
+
+Time Sent (Client): When client sends request (timestamp in ms)
+Time Received (Server): When server receives request
+Time Completed (Server): When server finishes processing
+Time Received (Client): When client receives response
+
+Server Execution Time: How long the service took to run
+Round Trip Time: Total time from send to receive (client perspective)
+Network Overhead: Round trip time - execution time (network latency)
+
+Example:
+  Time Sent: 1762282303257 ms
+  Time Received (Server): 1762282303616 ms (359 ms later)
+  Server processes for 1 ms
+  Time Completed (Server): 1762282303617 ms
+  Time Received (Client): 1762282303624 ms
+
+  Round Trip Time: 367 ms (total wait)
+  Execution Time: 1 ms (actual work)
+  Network Overhead: 366 ms (network delays)
+
+===============================================================================
+CUSTOMIZING THE CLIENT
+===============================================================================
+
+You can change what the client does:
+
+python parallel_client.py \
+  --hello-reps 500 \
+  --prime-start 1 \
+  --prime-end 50000 \
+  --reverse-text "Your custom text here" \
+  --reverse-reps 5000
+
+Options:
+  --hello-reps N         : Number of Hello World repetitions (default: 100)
+  --prime-start N        : Prime range start (default: 1)
+  --prime-end N          : Prime range end (default: 10000)
+  --reverse-text "text"  : Text to reverse (default: "Parallel Computing...")
+  --reverse-reps N       : Number of reversals (default: 1000)
+
+===============================================================================
+TROUBLESHOOTING
+===============================================================================
+
+Problem: "Connection refused"
+Solution: Make sure services are running first
+          Wait 3-5 seconds after starting services
+
+Problem: Port already in use
+Solution: Stop existing services:
+          - Find process: netstat -ano | findstr :50051
+          - Kill it or use different ports
+
+Problem: "ModuleNotFoundError: No module named 'parallel_services_pb2'"
+Solution: Generate gRPC code:
+          python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. parallel_services.proto
+
+Problem: Docker containers won't start
+Solution: Make sure Docker Desktop is running
+          Try: docker-compose -f docker-compose-parallel.yml build --no-cache
+
+===============================================================================
+KEY DIFFERENCES FROM MAPREDUCE
+===============================================================================
+
+OLD MAPREDUCE APPROACH:
+  - All workers count words
+  - Same function, different data
+  - Homogeneous tasks
+
+NEW PARALLEL COMPUTING APPROACH:
+  - Worker 1: Hello World (different function)
+  - Worker 2: Prime Numbers (different function)
+  - Worker 3: String Reverse (different function)
+  - Each does DIFFERENT task
+  - Heterogeneous tasks
+
+This is PARALLEL COMPUTING, not MapReduce!
+
+===============================================================================
+FILES YOU NEED
+===============================================================================
+
+Core Files:
+  ✓ parallel_services.proto - gRPC service definitions
+  ✓ worker_helloworld.py - Hello World service
+  ✓ worker_prime.py - Prime Number service
+  ✓ worker_reverse.py - String Reverse service
+  ✓ parallel_client.py - Client that calls all 3
+
+Testing:
+  ✓ test_parallel_local.py - Automated local test
+
+Docker:
+  ✓ Dockerfile.helloworld - Docker image for service 1
+  ✓ Dockerfile.prime - Docker image for service 2
+  ✓ Dockerfile.reverse - Docker image for service 3
+  ✓ docker-compose-parallel.yml - Orchestration
+
+Documentation:
+  ✓ HOW_TO_RUN_PARALLEL.txt - This file!
+  ✓ REDESIGN_PLAN.txt - Design decisions
+
+===============================================================================
+RECOMMENDED: Use Method 1 (test_parallel_local.py) for quickest testing!
+===============================================================================
+

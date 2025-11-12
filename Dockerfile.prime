@@ -1,0 +1,19 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY parallel_services.proto .
+COPY worker_prime.py .
+
+# Generate gRPC code
+RUN python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. parallel_services.proto
+
+EXPOSE 50052
+
+ENV PYTHONUNBUFFERED=1
+
+CMD ["python", "worker_prime.py", "--port", "50052", "--id", "prime-service"]
+

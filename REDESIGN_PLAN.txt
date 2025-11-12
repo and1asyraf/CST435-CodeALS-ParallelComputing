@@ -1,0 +1,161 @@
+===============================================================================
+REDESIGN PLAN: FROM MAPREDUCE TO PARALLEL COMPUTING
+===============================================================================
+
+PROFESSOR'S REQUIREMENTS:
+-------------------------
+1. 1 computer running 3 containers
+2. Each container does a DIFFERENT service
+3. Performance metrics: time_sent and time_received
+
+THIS IS: Parallel Computing (Heterogeneous Tasks)
+NOT: MapReduce (Homogeneous Tasks)
+
+===============================================================================
+PROPOSED 3 SERVICES:
+===============================================================================
+
+Service 1: Hello World Repeater (Worker-1)
+-------------------------------------------
+Task: Print "Hello World" N times
+Input: number of repetitions (e.g., 100)
+Output: completion message, time taken
+Use case: Simple CPU-bound task
+
+Service 2: Prime Number Finder (Worker-2)
+------------------------------------------
+Task: Find all prime numbers in a range
+Input: start number, end number (e.g., 1 to 10000)
+Output: list of prime numbers, count, time taken
+Use case: CPU-intensive computation
+
+Service 3: String Reverser (Worker-3)
+--------------------------------------
+Task: Reverse a string multiple times
+Input: string, number of repetitions
+Output: reversed string, time taken
+Use case: String manipulation task
+
+===============================================================================
+ALTERNATIVE SERVICE IDEAS:
+===============================================================================
+
+- Fibonacci Calculator (compute Fibonacci sequence up to N)
+- Factorial Calculator (compute N!)
+- Sort Large Array (sort array of random numbers)
+- Sum Calculator (sum numbers from 1 to N)
+- Word Counter (keep original if you want)
+- Character Counter
+- Palindrome Checker (check if string is palindrome)
+- Hash Generator (generate hash of string N times)
+
+===============================================================================
+WHAT NEEDS TO CHANGE:
+===============================================================================
+
+1. mapreduce.proto → parallel_services.proto
+   - Define 3 different RPC methods (not just Map/Reduce)
+   - Add HelloWorldRequest/Response
+   - Add PrimeNumberRequest/Response
+   - Add StringReverseRequest/Response
+   - Add timing fields (time_sent, time_received)
+
+2. worker.py → 3 different worker files OR 1 worker with service selection
+   - worker1.py: Hello World service
+   - worker2.py: Prime Number service
+   - worker3.py: String Reverse service
+   OR
+   - worker.py with --service flag
+
+3. client.py → Update to call different services
+   - Call Service 1 (Hello World)
+   - Call Service 2 (Prime Numbers)
+   - Call Service 3 (String Reverse)
+   - Measure time_sent and time_received for each
+   - Display performance comparison
+
+4. docker-compose.yml → Update worker configurations
+   - worker-1: Run Hello World service
+   - worker-2: Run Prime Number service
+   - worker-3: Run String Reverse service
+
+5. Performance Metrics:
+   - Time sent (when client sends request)
+   - Time received (when client receives response)
+   - Round-trip time (difference)
+   - Service execution time
+   - Compare all 3 services
+
+===============================================================================
+SAMPLE WORKFLOW:
+===============================================================================
+
+Client starts:
+  → Records time_sent
+  → Sends "Hello World 100 times" to Worker-1
+  → Worker-1 processes
+  → Client receives response
+  → Records time_received
+  → Calculates: time_received - time_sent = round_trip_time
+
+Repeat for Worker-2 (Prime Numbers) and Worker-3 (String Reverse)
+
+Compare:
+  - Which service is fastest?
+  - Network overhead per service
+  - Container performance differences
+
+===============================================================================
+PERFORMANCE COMPARISON WILL SHOW:
+===============================================================================
+
+Service 1 (Hello World):
+  - Time sent: 10:30:45.123
+  - Time received: 10:30:45.156
+  - Round trip: 33ms
+  - Service execution: 25ms
+
+Service 2 (Prime Numbers):
+  - Time sent: 10:30:46.200
+  - Time received: 10:30:47.450
+  - Round trip: 1250ms
+  - Service execution: 1240ms
+
+Service 3 (String Reverse):
+  - Time sent: 10:30:48.100
+  - Time received: 10:30:48.180
+  - Round trip: 80ms
+  - Service execution: 72ms
+
+Analysis: Prime number service is most CPU-intensive!
+
+===============================================================================
+COMPARISON: OLD VS NEW
+===============================================================================
+
+OLD (MapReduce):
+  - All workers count words
+  - Different data chunks
+  - Homogeneous tasks
+  - Standard MapReduce pattern
+
+NEW (Parallel Computing):
+  - Each worker does different service
+  - Same or different data
+  - Heterogeneous tasks
+  - Parallel computing pattern
+
+===============================================================================
+NEXT STEPS:
+===============================================================================
+
+1. Choose 3 services (or use suggested ones)
+2. Update proto file
+3. Create/modify worker implementations
+4. Update client with timing
+5. Test locally
+6. Test in Docker containers
+7. Compare performance with timing metrics
+
+===============================================================================
+

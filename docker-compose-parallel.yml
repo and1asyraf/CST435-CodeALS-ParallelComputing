@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  # Service 1: Hello World
+  helloworld-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.helloworld
+    image: parallel-helloworld
+    container_name: helloworld-service
+    ports:
+      - "50051:50051"
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - parallel-network
+
+  # Service 2: Prime Number Finder
+  prime-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.prime
+    image: parallel-prime
+    container_name: prime-service
+    ports:
+      - "50052:50052"
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - parallel-network
+
+  # Service 3: String Reverser
+  reverse-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.reverse
+    image: parallel-reverse
+    container_name: reverse-service
+    ports:
+      - "50053:50053"
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - parallel-network
+
+networks:
+  parallel-network:
+    driver: bridge
+

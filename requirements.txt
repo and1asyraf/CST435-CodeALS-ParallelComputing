@@ -1,0 +1,4 @@
+grpcio==1.76.0
+grpcio-tools==1.76.0
+protobuf==6.33.0
+psutil==6.1.0
