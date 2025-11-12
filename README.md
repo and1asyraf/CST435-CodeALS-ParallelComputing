@@ -1,128 +1,290 @@
-# MapReduce with gRPC - Word Count Application
+# Parallel Computing with gRPC and Docker
 
-This is a distributed MapReduce implementation using gRPC and Python for counting words in text files.
+A distributed parallel computing implementation using gRPC and Docker, featuring 3 different services running in separate containers.
+
+## Overview
+
+This project demonstrates **heterogeneous parallel computing** where each container performs a **different task**:
+- **Service 1**: Hello World Repeater (Port 50051)
+- **Service 2**: Prime Number Finder (Port 50052)
+- **Service 3**: String Reverser (Port 50053)
+
+Each service includes comprehensive timing metrics: `time_sent`, `time_received`, `execution_time`, `round_trip_time`, and `network_overhead`.
 
 ## Architecture
 
-- **Master/Coordinator**: Distributes tasks to workers and aggregates results
-- **Workers**: Execute Map and Reduce tasks via gRPC
-- **Client**: Reads input files and orchestrates the MapReduce job
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Client (parallel_client.py)              │
+│                                                             │
+│  Calls 3 different services in parallel computing setup    │
+└─────────────────────────────────────────────────────────────┘
+                          │
+        ┌─────────────────┼─────────────────┐
+        │                 │                 │
+        ▼                 ▼                 ▼
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+│ Container 1  │  │ Container 2  │  │ Container 3  │
+│ Hello World  │  │ Prime Finder │  │   Reverse   │
+│ Port 50051   │  │ Port 50052   │  │ Port 50053  │
+└──────────────┘  └──────────────┘  └──────────────┘
+```
 
-## Files
+## Project Structure
 
-- `mapreduce.proto` - gRPC service definitions
-- `master.py` - Master/Coordinator implementation
-- `worker.py` - Worker service implementation
-- `client.py` - Client application
-- `sample_data/` - Sample text files for testing
-- `start_workers.bat` - Helper script to start multiple workers
-- `run_test.bat` - Complete test script
+### Core Application Files
+- `parallel_services.proto` - gRPC service definitions for all 3 services
+- `parallel_services_pb2.py` - Generated Protocol Buffers code
+- `parallel_services_pb2_grpc.py` - Generated gRPC stubs
+- `worker_helloworld.py` - Hello World service implementation
+- `worker_prime.py` - Prime Number Finder service implementation
+- `worker_reverse.py` - String Reverser service implementation
+- `parallel_client.py` - Client that calls all 3 services with timing metrics
+- `test_parallel_local.py` - Automated test script for local testing
+
+### Docker Files
+- `Dockerfile.helloworld` - Container image for Hello World service
+- `Dockerfile.prime` - Container image for Prime Number service
+- `Dockerfile.reverse` - Container image for String Reverse service
+- `docker-compose-parallel.yml` - Orchestrates all 3 containers
+
+### Documentation
+- `HOW_TO_RUN_PARALLEL.txt` - Complete instructions
+- `PARALLEL_COMPUTING_COMPLETE.txt` - Project summary
+- `QUICK_START_PARALLEL.txt` - Quick reference guide
+- `FINAL_PROJECT_STATUS.txt` - Final project status
+- `REDESIGN_PLAN.txt` - Design rationale
+
+## Prerequisites
+
+- Python 3.12+
+- Docker Desktop (for containerized deployment)
+- pip
 
 ## Setup
 
-1. Install dependencies:
+1. **Install dependencies:**
 ```bash
-pip install grpcio grpcio-tools
+pip install -r requirements.txt
 ```
 
-2. Generate gRPC code from proto file:
+2. **Generate gRPC code from proto file:**
 ```bash
-python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. mapreduce.proto
+python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. parallel_services.proto
 ```
 
 ## Running the Application
 
-### Method 1: Automated Test (Windows)
+### Method 1: Automated Local Test (Easiest) ⭐
 
-Simply run:
 ```bash
-run_test.bat
+python test_parallel_local.py
 ```
 
 This will:
-- Start 3 workers automatically
-- Run the MapReduce job
-- Save results to `results.txt`
-- Clean up workers when done
+- Start all 3 services automatically
+- Run the parallel client
+- Display performance comparison
+- Clean up services when done
 
-### Method 2: Manual Steps
+### Method 2: Docker Containers (Distributed)
 
-1. **Start Workers** (in separate terminals):
+1. **Start all containers:**
 ```bash
-python worker.py --port 50051 --id worker-1
-python worker.py --port 50052 --id worker-2
-python worker.py --port 50053 --id worker-3
+docker-compose -f docker-compose-parallel.yml up -d
 ```
 
-2. **Run the MapReduce Job**:
+2. **Wait 3-5 seconds for containers to initialize**
+
+3. **Run the client:**
 ```bash
-python client.py --input sample_data --chunk-size 50 --output results.txt --top 15
+python parallel_client.py
+```
+
+4. **Stop containers:**
+```bash
+docker-compose -f docker-compose-parallel.yml down
+```
+
+### Method 3: Manual Local (More Control)
+
+Open 4 separate terminals:
+
+**Terminal 1 - Hello World Service:**
+```bash
+python worker_helloworld.py --port 50051 --id hello-1
+```
+
+**Terminal 2 - Prime Number Service:**
+```bash
+python worker_prime.py --port 50052 --id prime-1
+```
+
+**Terminal 3 - String Reverse Service:**
+```bash
+python worker_reverse.py --port 50053 --id reverse-1
+```
+
+**Terminal 4 - Run Client:**
+```bash
+python parallel_client.py
 ```
 
 ## Client Options
 
 ```bash
-python client.py [OPTIONS]
+python parallel_client.py [OPTIONS]
 
 Options:
-  --input DIR          Input directory with .txt files (default: sample_data)
-  --chunk-size N       Words per chunk (default: 1000)
-  --workers ADDRS      Comma-separated worker addresses (default: localhost:50051,localhost:50052,localhost:50053)
-  --output FILE        Output file for results (default: results.txt)
-  --top N              Show top N words (default: 20)
+  --hello-addr ADDR      Hello World service address (default: localhost:50051)
+  --prime-addr ADDR      Prime Number service address (default: localhost:50052)
+  --reverse-addr ADDR   String Reverse service address (default: localhost:50053)
+  --hello-reps N         Hello World repetitions (default: 100)
+  --prime-start N        Prime range start (default: 1)
+  --prime-end N          Prime range end (default: 10000)
+  --reverse-text TEXT    Text to reverse (default: "Parallel Computing...")
+  --reverse-reps N       String reverse repetitions (default: 1000)
 ```
 
-## How It Works
+## Services Description
 
-1. **Client** reads input files and splits them into chunks
-2. **Master** distributes chunks to workers using round-robin
-3. **Workers** execute **Map** tasks: count words in each chunk
-4. **Master** collects intermediate results (word -> [counts])
-5. **Workers** execute **Reduce** tasks: sum counts for each word
-6. **Master** returns final results to client
-7. **Client** displays and saves results
+### Service 1: Hello World Repeater
+- **Port**: 50051
+- **Task**: Prints "Hello World" N times
+- **Performance**: ~1 ms execution time
+- **Type**: Simple iteration task
+
+### Service 2: Prime Number Finder
+- **Port**: 50052
+- **Task**: Finds all prime numbers in range [start, end]
+- **Performance**: ~30 ms execution time (CPU-intensive!)
+- **Type**: Computational task
+- **Example**: Finds 1,229 primes from 1 to 10,000
+
+### Service 3: String Reverser
+- **Port**: 50053
+- **Task**: Reverses a string N times
+- **Performance**: ~1 ms execution time
+- **Type**: String manipulation task
+
+## Timing Metrics
+
+Each service captures comprehensive timing metrics:
+
+- **time_sent** - Timestamp when client sends request (milliseconds)
+- **time_received** - Timestamp when server receives request
+- **time_completed** - Timestamp when server finishes processing
+- **execution_time** - How long the service took to execute (server-side)
+- **round_trip_time** - Total time from send to receive (client perspective)
+- **network_overhead** - Estimated network latency (round_trip - execution)
 
 ## Example Output
 
 ```
-TOP 15 MOST FREQUENT WORDS
 ======================================================================
-  1. the                 :     15
-  2. and                 :     12
-  3. to                  :     10
-  4. of                  :      8
-  5. a                   :      7
-...
-
-PERFORMANCE SUMMARY
+PARALLEL COMPUTING - 3 DIFFERENT SERVICES
 ======================================================================
-Total execution time: 0.45 seconds
-Total unique words: 156
-Total word count: 432
-Words per second: 960.00
-Number of workers: 3
-Number of chunks: 8
+
+Calling 3 different services in parallel computing setup:
+1. Hello World Service  (localhost:50051)
+2. Prime Number Service (localhost:50052)
+3. String Reverse Service (localhost:50053)
+
+======================================================================
+SERVICE 1: HELLO WORLD
+======================================================================
+Sending request: Say Hello World 100 times
+Time Sent: 1762282303257 ms
+
+Response received!
+Result: Completed 100 Hello World iterations
+Count: 100
+
+----------------------------------------------------------------------
+TIMING METRICS:
+----------------------------------------------------------------------
+Time Sent (Client):              1762282303257 ms
+Time Received (Server):         1762282303616 ms
+Time Completed (Server):        1762282303617 ms
+Time Received (Client):         1762282303624 ms
+
+Server Execution Time:           1.00 ms
+Round Trip Time:                 367.00 ms
+Network Overhead (estimated):    366.00 ms
+Success: True
+
+======================================================================
+PERFORMANCE COMPARISON - ALL 3 SERVICES
+======================================================================
+
+Service              Execution (ms)  Round Trip (ms)    Network OH (ms)
+------------------------------------------------------------------------
+Hello World          1.00            367.00             366.00         
+Prime Finder         31.61           417.00             385.39         
+String Reverser      1.01            58.00              56.99          
+
+======================================================================
+ANALYSIS:
+======================================================================
+Fastest Service: Hello World (1.00 ms)
+Slowest Service: Prime Finder (31.61 ms)
+
+Average Execution Time: 11.21 ms
+Average Round Trip Time: 280.67 ms
+Average Network Overhead: 269.46 ms
 ```
 
-## Performance Testing
+## Performance Insights
 
-To compare single vs multi-worker performance:
+- **Prime Finder is 30× slower** than other services because finding primes is CPU-intensive
+- **Network overhead** often exceeds execution time, showing the importance of timing metrics
+- **Different workloads** demonstrate varying performance characteristics
+- **Parallel execution** allows independent scaling of each service
 
-**Single Worker:**
+## Key Features
+
+✅ **Heterogeneous Parallel Computing** - Each service does a different task  
+✅ **Comprehensive Timing Metrics** - Complete performance analysis  
+✅ **Docker Containerization** - Isolated execution environments  
+✅ **gRPC Communication** - Efficient binary protocol  
+✅ **Production-Ready Code** - Error handling, logging, clean architecture  
+
+## Troubleshooting
+
+**Problem**: "Connection refused"  
+**Solution**: Make sure services are running first. Wait 3-5 seconds after starting.
+
+**Problem**: "ModuleNotFoundError: No module named 'parallel_services_pb2'"  
+**Solution**: Generate gRPC code:
 ```bash
-python client.py --workers localhost:50051
+python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. parallel_services.proto
 ```
 
-**Multiple Workers:**
+**Problem**: Docker containers won't start  
+**Solution**: Make sure Docker Desktop is running. Try rebuilding:
 ```bash
-python client.py --workers localhost:50051,localhost:50052,localhost:50053
+docker-compose -f docker-compose-parallel.yml build --no-cache
+docker-compose -f docker-compose-parallel.yml up -d
 ```
 
-Compare the execution times in the performance summary!
+## Differences from MapReduce
 
-## Next Steps
+This project implements **parallel computing** (heterogeneous tasks), not MapReduce (homogeneous tasks):
 
-- Phase 3: Run on single machine and measure performance
-- Phase 4: Containerize with Docker and run distributed
-- Phase 5: Compare and analyze results
+- **MapReduce**: All workers do the same task on different data
+- **Parallel Computing**: Each worker does a different task (this project)
 
+## Requirements
+
+See `requirements.txt` for full dependency list:
+- grpcio
+- grpcio-tools
+- protobuf
+
+## License
+
+This project is for educational purposes as part of a Parallel Computing course.
+
+## Author
+
+Created for CST435 - Parallel Computing assignment demonstrating gRPC and Docker for distributed parallel computing.
