@@ -36,13 +36,14 @@ class PrimeNumberService(parallel_services_pb2_grpc.PrimeNumberServiceServicer):
         """
         Find all prime numbers in the range [start, end]
         """
-        # Record when we received the request
+        # Record when we received the request (use same time reference as client)
         time_received = int(time.time() * 1000)  # milliseconds
         
         logger.info(f"[{self.worker_id}] Received request: Find primes from {request.start} to {request.end}")
         
         try:
-            start_time = time.time()
+            # Use perf_counter for high-precision execution timing
+            start_time = time.perf_counter()
             
             # Find prime numbers
             primes = []
@@ -50,9 +51,10 @@ class PrimeNumberService(parallel_services_pb2_grpc.PrimeNumberServiceServicer):
                 if self.is_prime(num):
                     primes.append(num)
             
-            end_time = time.time()
+            end_time = time.perf_counter()
+            # Convert to milliseconds with higher precision
             execution_time_ms = (end_time - start_time) * 1000
-            time_completed = int(end_time * 1000)
+            time_completed = int(time.time() * 1000)
             
             logger.info(f"[{self.worker_id}] Found {len(primes)} primes in {execution_time_ms:.2f}ms")
             

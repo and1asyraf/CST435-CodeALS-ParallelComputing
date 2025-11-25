@@ -19,7 +19,7 @@ def call_hello_world_service(address: str, repetitions: int):
         channel = grpc.insecure_channel(address)
         stub = parallel_services_pb2_grpc.HelloWorldServiceStub(channel)
         
-        # Record time_sent
+        # Record time_sent RIGHT BEFORE making the call
         time_sent = int(time.time() * 1000)  # milliseconds
         
         # Create request
@@ -29,17 +29,33 @@ def call_hello_world_service(address: str, repetitions: int):
         )
         
         print(f"Sending request: Say Hello World {repetitions} times")
-        print(f"Time Sent: {time_sent} ms")
+        print(f"Time Sent (Client): {time_sent} ms")
         
         # Make the call
         response = stub.SayHelloWorld(request)
         
-        # Record time_received
+        # Record time_received RIGHT AFTER receiving response
         time_received_client = int(time.time() * 1000)
+        
+        # Validate timing sequence (server should receive after client sends)
+        if response.time_received < time_sent:
+            # Clock sync issue - adjust server time_received to be at least time_sent
+            server_time_received = max(response.time_received, time_sent)
+            print(f"⚠️  Warning: Clock sync detected. Adjusted server time_received.")
+        else:
+            server_time_received = response.time_received
         
         # Calculate metrics
         round_trip_time = time_received_client - time_sent
         network_overhead = round_trip_time - response.execution_time_ms
+        
+        # Ensure execution_time is at least 0.01ms for display
+        execution_time_display = max(response.execution_time_ms, 0.01)
+        
+        # Calculate relative times
+        network_delay_to_server = server_time_received - time_sent
+        server_processing_time = response.time_completed - server_time_received
+        round_trip_from_sent = time_received_client - time_sent
         
         # Display results
         print(f"\nResponse received!")
@@ -49,10 +65,10 @@ def call_hello_world_service(address: str, repetitions: int):
         print("TIMING METRICS:")
         print("-"*70)
         print(f"Time Sent (Client):              {time_sent} ms")
-        print(f"Time Received (Server):          {response.time_received} ms")
-        print(f"Time Completed (Server):         {response.time_completed} ms")
-        print(f"Time Received (Client):          {time_received_client} ms")
-        print(f"\nServer Execution Time:           {response.execution_time_ms:.2f} ms")
+        print(f"Time Received (Server):          {server_time_received} ms  (+{network_delay_to_server:.2f} ms from sent)")
+        print(f"Time Completed (Server):         {response.time_completed} ms  (+{server_processing_time:.2f} ms from received)")
+        print(f"Time Received (Client):          {time_received_client} ms  (+{round_trip_from_sent:.2f} ms from sent)")
+        print(f"\nServer Execution Time:           {execution_time_display:.2f} ms")
         print(f"Round Trip Time:                 {round_trip_time:.2f} ms")
         print(f"Network Overhead (estimated):    {network_overhead:.2f} ms")
         print(f"Success: {response.success}")
@@ -63,7 +79,8 @@ def call_hello_world_service(address: str, repetitions: int):
             'service': 'Hello World',
             'time_sent': time_sent,
             'time_received': time_received_client,
-            'execution_time': response.execution_time_ms,
+            'execution_time': execution_time_display,  # For display
+            'execution_time_actual': response.execution_time_ms,  # For accurate comparison
             'round_trip_time': round_trip_time,
             'network_overhead': network_overhead,
             'success': response.success
@@ -85,7 +102,7 @@ def call_prime_number_service(address: str, start: int, end: int):
         channel = grpc.insecure_channel(address)
         stub = parallel_services_pb2_grpc.PrimeNumberServiceStub(channel)
         
-        # Record time_sent
+        # Record time_sent RIGHT BEFORE making the call
         time_sent = int(time.time() * 1000)
         
         # Create request
@@ -96,17 +113,32 @@ def call_prime_number_service(address: str, start: int, end: int):
         )
         
         print(f"Sending request: Find primes from {start} to {end}")
-        print(f"Time Sent: {time_sent} ms")
+        print(f"Time Sent (Client): {time_sent} ms")
         
         # Make the call
         response = stub.FindPrimes(request)
         
-        # Record time_received
+        # Record time_received RIGHT AFTER receiving response
         time_received_client = int(time.time() * 1000)
+        
+        # Validate timing sequence (server should receive after client sends)
+        if response.time_received < time_sent:
+            server_time_received = max(response.time_received, time_sent)
+            print(f"⚠️  Warning: Clock sync detected. Adjusted server time_received.")
+        else:
+            server_time_received = response.time_received
         
         # Calculate metrics
         round_trip_time = time_received_client - time_sent
         network_overhead = round_trip_time - response.execution_time_ms
+        
+        # Ensure execution_time is at least 0.01ms for display
+        execution_time_display = max(response.execution_time_ms, 0.01)
+        
+        # Calculate relative times
+        network_delay_to_server = server_time_received - time_sent
+        server_processing_time = response.time_completed - server_time_received
+        round_trip_from_sent = time_received_client - time_sent
         
         # Display results
         print(f"\nResponse received!")
@@ -121,10 +153,10 @@ def call_prime_number_service(address: str, start: int, end: int):
         print("TIMING METRICS:")
         print("-"*70)
         print(f"Time Sent (Client):              {time_sent} ms")
-        print(f"Time Received (Server):          {response.time_received} ms")
-        print(f"Time Completed (Server):         {response.time_completed} ms")
-        print(f"Time Received (Client):          {time_received_client} ms")
-        print(f"\nServer Execution Time:           {response.execution_time_ms:.2f} ms")
+        print(f"Time Received (Server):          {server_time_received} ms  (+{network_delay_to_server:.2f} ms from sent)")
+        print(f"Time Completed (Server):         {response.time_completed} ms  (+{server_processing_time:.2f} ms from received)")
+        print(f"Time Received (Client):          {time_received_client} ms  (+{round_trip_from_sent:.2f} ms from sent)")
+        print(f"\nServer Execution Time:           {execution_time_display:.2f} ms")
         print(f"Round Trip Time:                 {round_trip_time:.2f} ms")
         print(f"Network Overhead (estimated):    {network_overhead:.2f} ms")
         print(f"Success: {response.success}")
@@ -135,7 +167,8 @@ def call_prime_number_service(address: str, start: int, end: int):
             'service': 'Prime Finder',
             'time_sent': time_sent,
             'time_received': time_received_client,
-            'execution_time': response.execution_time_ms,
+            'execution_time': execution_time_display,  # For display
+            'execution_time_actual': response.execution_time_ms,  # For accurate comparison
             'round_trip_time': round_trip_time,
             'network_overhead': network_overhead,
             'success': response.success,
@@ -158,7 +191,7 @@ def call_string_reverse_service(address: str, text: str, repetitions: int):
         channel = grpc.insecure_channel(address)
         stub = parallel_services_pb2_grpc.StringReverseServiceStub(channel)
         
-        # Record time_sent
+        # Record time_sent RIGHT BEFORE making the call
         time_sent = int(time.time() * 1000)
         
         # Create request
@@ -169,17 +202,32 @@ def call_string_reverse_service(address: str, text: str, repetitions: int):
         )
         
         print(f"Sending request: Reverse '{text}' {repetitions} times")
-        print(f"Time Sent: {time_sent} ms")
+        print(f"Time Sent (Client): {time_sent} ms")
         
         # Make the call
         response = stub.ReverseString(request)
         
-        # Record time_received
+        # Record time_received RIGHT AFTER receiving response
         time_received_client = int(time.time() * 1000)
+        
+        # Validate timing sequence (server should receive after client sends)
+        if response.time_received < time_sent:
+            server_time_received = max(response.time_received, time_sent)
+            print(f"⚠️  Warning: Clock sync detected. Adjusted server time_received.")
+        else:
+            server_time_received = response.time_received
         
         # Calculate metrics
         round_trip_time = time_received_client - time_sent
         network_overhead = round_trip_time - response.execution_time_ms
+        
+        # Ensure execution_time is at least 0.01ms for display
+        execution_time_display = max(response.execution_time_ms, 0.01)
+        
+        # Calculate relative times
+        network_delay_to_server = server_time_received - time_sent
+        server_processing_time = response.time_completed - server_time_received
+        round_trip_from_sent = time_received_client - time_sent
         
         # Display results
         print(f"\nResponse received!")
@@ -191,10 +239,10 @@ def call_string_reverse_service(address: str, text: str, repetitions: int):
         print("TIMING METRICS:")
         print("-"*70)
         print(f"Time Sent (Client):              {time_sent} ms")
-        print(f"Time Received (Server):          {response.time_received} ms")
-        print(f"Time Completed (Server):         {response.time_completed} ms")
-        print(f"Time Received (Client):          {time_received_client} ms")
-        print(f"\nServer Execution Time:           {response.execution_time_ms:.2f} ms")
+        print(f"Time Received (Server):          {server_time_received} ms  (+{network_delay_to_server:.2f} ms from sent)")
+        print(f"Time Completed (Server):         {response.time_completed} ms  (+{server_processing_time:.2f} ms from received)")
+        print(f"Time Received (Client):          {time_received_client} ms  (+{round_trip_from_sent:.2f} ms from sent)")
+        print(f"\nServer Execution Time:           {execution_time_display:.2f} ms")
         print(f"Round Trip Time:                 {round_trip_time:.2f} ms")
         print(f"Network Overhead (estimated):    {network_overhead:.2f} ms")
         print(f"Success: {response.success}")
@@ -205,7 +253,8 @@ def call_string_reverse_service(address: str, text: str, repetitions: int):
             'service': 'String Reverser',
             'time_sent': time_sent,
             'time_received': time_received_client,
-            'execution_time': response.execution_time_ms,
+            'execution_time': execution_time_display,  # For display
+            'execution_time_actual': response.execution_time_ms,  # For accurate comparison
             'round_trip_time': round_trip_time,
             'network_overhead': network_overhead,
             'success': response.success
@@ -236,8 +285,9 @@ def display_comparison(results):
     
     valid_results = [r for r in results if r]
     if valid_results:
-        fastest = min(valid_results, key=lambda x: x['execution_time'])
-        slowest = max(valid_results, key=lambda x: x['execution_time'])
+        # Use actual execution time for accurate comparison (not the display value with minimum threshold)
+        fastest = min(valid_results, key=lambda x: x.get('execution_time_actual', x['execution_time']))
+        slowest = max(valid_results, key=lambda x: x.get('execution_time_actual', x['execution_time']))
         
         print(f"Fastest Service: {fastest['service']} ({fastest['execution_time']:.2f} ms)")
         print(f"Slowest Service: {slowest['service']} ({slowest['execution_time']:.2f} ms)")
@@ -259,7 +309,7 @@ def main():
                        help='Prime Number service address')
     parser.add_argument('--reverse-addr', type=str, default='localhost:50053',
                        help='String Reverse service address')
-    parser.add_argument('--hello-reps', type=int, default=100,
+    parser.add_argument('--hello-reps', type=int, default=10,
                        help='Hello World repetitions')
     parser.add_argument('--prime-start', type=int, default=1,
                        help='Prime number range start')
@@ -267,7 +317,7 @@ def main():
                        help='Prime number range end')
     parser.add_argument('--reverse-text', type=str, default='Parallel Computing with Docker and gRPC',
                        help='Text to reverse')
-    parser.add_argument('--reverse-reps', type=int, default=1000,
+    parser.add_argument('--reverse-reps', type=int, default=1,
                        help='String reverse repetitions')
     
     args = parser.parse_args()

@@ -1,0 +1,532 @@
+===============================================================================
+VIDEO PRESENTATION SCRIPT - PARALLEL COMPUTING PROJECT
+===============================================================================
+
+DURATION: Maximum 15 minutes
+TOPIC: Parallel Computing with gRPC and Docker
+PROJECT: 3 Different Services Running in Containers
+
+===============================================================================
+PRE-RECORDING CHECKLIST
+===============================================================================
+
+BEFORE STARTING RECORDING:
+□ Docker Desktop is running
+□ All project files are ready
+□ Terminal windows prepared
+□ Screen recording software ready
+□ Microphone tested
+□ Project folder open in file explorer
+□ Browser ready (if showing documentation)
+
+===============================================================================
+PRESENTATION STRUCTURE (15 MINUTES TOTAL)
+===============================================================================
+
+SECTION 1: Introduction & Overview (2 minutes)
+SECTION 2: Architecture Explanation (2 minutes)
+SECTION 3: Local Execution Demo (3 minutes)
+SECTION 4: Docker Containers Demo (4 minutes)
+SECTION 5: Performance Analysis (2 minutes)
+SECTION 6: Conclusion & Q&A Prep (2 minutes)
+
+===============================================================================
+SECTION 1: INTRODUCTION & OVERVIEW (0:00 - 2:00)
+===============================================================================
+
+[SCREEN: Show project folder structure]
+
+SCRIPT:
+"Hello, I'm [Your Name] from [Group Name]. Today I'll demonstrate our 
+Parallel Computing project using gRPC and Docker.
+
+Our project implements heterogeneous parallel computing with 3 different 
+services running in Docker containers. Each service performs a completely 
+different task, demonstrating function-level parallelization.
+
+Let me show you what we built..."
+
+[ACTION: Open file explorer, show project structure]
+
+SCRIPT:
+"As you can see, we have:
+- 3 worker services: Hello World, Prime Number Finder, and String Reverser
+- A client application that calls all 3 services
+- Docker configuration files for containerization
+- Complete documentation
+
+Now let me explain the architecture..."
+
+TIMING: ~2 minutes
+
+===============================================================================
+SECTION 2: ARCHITECTURE EXPLANATION (2:00 - 4:00)
+===============================================================================
+
+[SCREEN: Show architecture diagram or draw on whiteboard/paper]
+
+SCRIPT:
+"Our architecture consists of:
+
+1. CLIENT - The parallel_client.py that orchestrates everything
+2. THREE SERVICES - Each running in its own Docker container:
+   - Service 1: Hello World Repeater on port 50051
+   - Service 2: Prime Number Finder on port 50052
+   - Service 3: String Reverser on port 50053
+
+Each service is completely independent and performs a different function.
+This is heterogeneous parallel computing - not MapReduce where all workers
+do the same task.
+
+Communication happens via gRPC, which provides efficient binary protocol
+for inter-service communication."
+
+[ACTION: Show parallel_services.proto file]
+
+SCRIPT:
+"Here's our gRPC service definition. We have 3 separate service definitions:
+HelloWorldService, PrimeNumberService, and StringReverseService.
+
+Each service has its own request/response messages with timing fields:
+time_sent, time_received, time_completed, and execution_time."
+
+[ACTION: Show docker-compose-parallel.yml]
+
+SCRIPT:
+"Our Docker configuration shows how we orchestrate 3 containers:
+- Each container runs a different service
+- Ports are published: 50051, 50052, 50053
+- All containers are on the same Docker network
+- One command starts all 3 containers"
+
+TIMING: ~2 minutes
+
+===============================================================================
+SECTION 3: LOCAL EXECUTION DEMO (4:00 - 7:00)
+===============================================================================
+
+[SCREEN: Terminal window]
+
+SCRIPT:
+"First, let me demonstrate running the services locally on a single computer.
+This shows how the services work before we containerize them."
+
+[ACTION: Open terminal, navigate to project folder]
+
+SCRIPT:
+"I'll use our automated test script that starts all 3 services locally."
+
+[ACTION: Run command]
+COMMAND: python test_parallel_local.py
+
+SCRIPT (while running):
+"As you can see, the script:
+1. Starts 3 Python processes - one for each service
+2. Waits for them to initialize
+3. Runs the client that calls all 3 services
+4. Displays results with timing metrics
+5. Cleans up automatically"
+
+[ACTION: Let it run, show output]
+
+SCRIPT (pointing at output):
+"Look at the results:
+- Service 1: Hello World completed in 1.00 ms
+- Service 2: Prime Finder took 31.61 ms - much slower because finding primes
+  is CPU-intensive
+- Service 3: String Reverser completed in 1.01 ms
+
+Notice the timing metrics:
+- Time Sent: When client sends request
+- Time Received: When server receives
+- Execution Time: How long service took
+- Round Trip Time: Total latency
+- Network Overhead: Network delay
+
+The performance comparison table shows Prime Finder is 30× slower than
+the other services, demonstrating how different workloads have different
+performance characteristics."
+
+[ACTION: Scroll through output, highlight key metrics]
+
+TIMING: ~3 minutes
+
+===============================================================================
+SECTION 4: DOCKER CONTAINERS DEMO (7:00 - 11:00)
+===============================================================================
+
+[SCREEN: Terminal + Docker Desktop]
+
+SCRIPT:
+"Now let's see the same services running in Docker containers. This
+demonstrates distributed computing across multiple containers."
+
+[ACTION: Show Docker Desktop is running]
+
+SCRIPT:
+"First, I'll start all 3 containers using docker-compose."
+
+[ACTION: Run command]
+COMMAND: docker-compose -f docker-compose-parallel.yml up -d
+
+SCRIPT (while building):
+"Docker is building 3 separate images:
+- One for Hello World service
+- One for Prime Number service  
+- One for String Reverse service
+
+Each container will be completely isolated with its own environment."
+
+[ACTION: Wait for build to complete, show docker ps]
+
+COMMAND: docker ps
+
+SCRIPT:
+"Perfect! All 3 containers are running:
+- helloworld-service on port 50051
+- prime-service on port 50052
+- reverse-service on port 50053
+
+Each container is like a separate mini-computer, isolated from the others."
+
+[ACTION: Show Docker Desktop GUI, point to containers]
+
+SCRIPT:
+"In Docker Desktop, you can see all 3 containers running independently.
+If one crashes, the others keep running - that's the benefit of isolation."
+
+[ACTION: Run client]
+COMMAND: python parallel_client.py
+
+SCRIPT (while running):
+"Now I'm calling all 3 services through Docker containers. Notice:
+- The client connects to each container via its port
+- Each service executes independently
+- Timing metrics are captured for each service
+- Results show the same functionality but with container overhead"
+
+[ACTION: Show output, compare with local results]
+
+SCRIPT:
+"Compare these results with the local execution:
+- Local: Faster execution (no container overhead)
+- Docker: Slightly slower but provides isolation and scalability
+
+The timing metrics show:
+- Execution times are similar
+- Round trip times include Docker network overhead
+- Network overhead is more significant in containers"
+
+[ACTION: Show docker-compose logs]
+COMMAND: docker-compose -f docker-compose-parallel.yml logs --tail=10
+
+SCRIPT:
+"Here are the logs from each container showing they're processing requests
+independently."
+
+TIMING: ~4 minutes
+
+===============================================================================
+SECTION 5: PERFORMANCE ANALYSIS (11:00 - 13:00)
+===============================================================================
+
+[SCREEN: Show comparison table or create one]
+
+SCRIPT:
+"Let me analyze the performance differences:
+
+LOCAL EXECUTION:
+- All services run as Python processes on one machine
+- Fast execution, minimal overhead
+- Shared resources, no isolation
+
+DOCKER CONTAINERS:
+- Each service in separate container
+- Container overhead adds latency
+- Complete isolation
+- Can scale independently
+- Can deploy to multiple machines
+
+Key Insights:
+1. Prime Finder is slowest (CPU-intensive task)
+2. Network overhead is significant in containers
+3. Different services have different performance profiles
+4. Timing metrics (time_sent, time_received) are essential for analysis
+
+This demonstrates that parallel computing allows us to:
+- Run different tasks simultaneously
+- Scale each service independently
+- Isolate failures
+- Deploy across multiple machines"
+
+[ACTION: Show performance comparison if you have it saved]
+
+TIMING: ~2 minutes
+
+===============================================================================
+SECTION 6: CONCLUSION & REQUIREMENTS CHECK (13:00 - 15:00)
+===============================================================================
+
+[SCREEN: Summary slide or document]
+
+SCRIPT:
+"Let me verify we've met all assignment requirements:
+
+✅ Requirement 2: gRPC Python program running on machine and Docker
+   - Demonstrated: Local execution and Docker containers
+
+✅ Requirement 3: Compare single computer vs multiple containers
+   - Demonstrated: Local (single computer) vs Docker (multiple containers)
+   - Performance metrics captured and compared
+
+✅ Requirement 4: Distributed services called by client
+   - Demonstrated: 3 different services (Hello World, Prime Finder, Reverse)
+   - Ports published: 50051, 50052, 50053
+   - Client calls all 3 services
+   - Services can be called by others via published ports
+
+✅ Requirement 5: Function parallelization
+   - Demonstrated: 3 different functions (heterogeneous tasks)
+   - Each service performs different operation
+
+Our project successfully demonstrates:
+- Parallel computing with heterogeneous tasks
+- gRPC communication protocol
+- Docker containerization
+- Performance measurement with timing metrics
+- Distributed system architecture
+
+Thank you for watching! Any questions?"
+
+TIMING: ~2 minutes
+
+===============================================================================
+DETAILED STEP-BY-STEP INSTRUCTIONS
+===============================================================================
+
+PREPARATION (Before Recording):
+───────────────────────────────
+
+1. Open Docker Desktop
+   - Wait until it shows "Docker Desktop is running"
+   - Keep it visible on screen
+
+2. Open File Explorer
+   - Navigate to project folder
+   - Show project structure
+
+3. Open VS Code / Editor
+   - Have parallel_services.proto open
+   - Have docker-compose-parallel.yml open
+
+4. Open Terminal
+   - PowerShell or Command Prompt
+   - Navigate to project folder
+   - Ready to run commands
+
+5. Prepare Screen Recording
+   - Start recording software
+   - Test microphone
+   - Full screen or windowed (your choice)
+
+RECORDING STEPS:
+────────────────
+
+STEP 1: Introduction (0:00 - 0:30)
+  - Introduce yourself and group
+  - State project topic
+  - Show project folder
+
+STEP 2: Architecture Overview (0:30 - 2:30)
+  - Explain 3 services
+  - Show proto file
+  - Show docker-compose file
+  - Explain ports and networking
+
+STEP 3: Local Demo Setup (2:30 - 3:00)
+  - Open terminal
+  - Navigate to folder
+  - Explain what you'll do
+
+STEP 4: Run Local Test (3:00 - 5:30)
+  - Run: python test_parallel_local.py
+  - Let it complete
+  - Explain output as it appears
+  - Point out timing metrics
+  - Show performance comparison table
+
+STEP 5: Docker Demo Setup (5:30 - 6:00)
+  - Show Docker Desktop
+  - Explain docker-compose
+  - Show current state (no containers)
+
+STEP 6: Start Containers (6:00 - 7:30)
+  - Run: docker-compose -f docker-compose-parallel.yml up -d
+  - Show build process
+  - Wait for completion
+  - Show: docker ps
+  - Point out 3 containers running
+
+STEP 7: Run Client with Docker (7:30 - 9:30)
+  - Run: python parallel_client.py
+  - Show output
+  - Compare with local results
+  - Explain differences
+
+STEP 8: Show Docker Logs (9:30 - 10:00)
+  - Run: docker-compose -f docker-compose-parallel.yml logs --tail=10
+  - Show logs from each container
+  - Explain isolation
+
+STEP 9: Performance Analysis (10:00 - 12:00)
+  - Create/show comparison table
+  - Explain local vs Docker differences
+  - Discuss timing metrics importance
+  - Explain why Prime Finder is slowest
+
+STEP 10: Requirements Check (12:00 - 13:30)
+  - Go through each requirement
+  - Show how project meets it
+  - Summarize achievements
+
+STEP 11: Conclusion (13:30 - 15:00)
+  - Summarize key points
+  - Thank viewers
+  - End recording
+
+CLEANUP (After Recording):
+───────────────────────────
+
+1. Stop containers:
+   docker-compose -f docker-compose-parallel.yml down
+
+2. Stop screen recording
+
+3. Save video file
+
+4. Review and edit if needed
+
+===============================================================================
+TALKING POINTS FOR EACH SECTION
+===============================================================================
+
+INTRODUCTION:
+- "This is a Parallel Computing project"
+- "We have 3 different services, not MapReduce"
+- "Each service does a different task"
+- "We use gRPC and Docker"
+
+ARCHITECTURE:
+- "3 independent services"
+- "Each in its own container"
+- "Client calls all 3"
+- "Ports published for external access"
+
+LOCAL DEMO:
+- "Running on single computer"
+- "3 Python processes"
+- "Fast execution"
+- "Timing metrics captured"
+
+DOCKER DEMO:
+- "Same services in containers"
+- "Isolated environments"
+- "Can scale independently"
+- "Slight overhead but more scalable"
+
+PERFORMANCE:
+- "Prime Finder is slowest (CPU-intensive)"
+- "Network overhead matters"
+- "Different workloads = different performance"
+- "Timing metrics show complete picture"
+
+CONCLUSION:
+- "All requirements met"
+- "Demonstrated parallel computing"
+- "gRPC and Docker working"
+- "Performance measured"
+
+===============================================================================
+VISUAL AIDS TO PREPARE
+===============================================================================
+
+1. Architecture Diagram
+   - Draw or create diagram showing:
+     Client → 3 Containers (with service names and ports)
+
+2. Performance Comparison Table
+   - Local vs Docker execution times
+   - Service comparison table
+
+3. Requirements Checklist
+   - List of requirements
+   - Checkmarks showing completion
+
+4. Project Structure Screenshot
+   - File explorer showing all files
+
+===============================================================================
+COMMON MISTAKES TO AVOID
+===============================================================================
+
+❌ Don't forget: docker-compose -f docker-compose-parallel.yml
+   (Need the -f flag!)
+
+❌ Don't rush - let commands complete before explaining
+
+❌ Don't skip showing Docker Desktop GUI
+
+❌ Don't forget to show timing metrics clearly
+
+❌ Don't forget to compare local vs Docker
+
+❌ Don't go over 15 minutes - practice timing!
+
+===============================================================================
+BACKUP PLANS
+===============================================================================
+
+If Docker won't start:
+- Show local execution only
+- Explain Docker setup verbally
+- Show docker-compose file
+
+If command fails:
+- Have screenshots ready
+- Explain what should happen
+- Show code/logs
+
+If timing runs over:
+- Skip less important details
+- Focus on main demo
+- Cut to conclusion faster
+
+===============================================================================
+PRACTICE CHECKLIST
+===============================================================================
+
+□ Practice script 2-3 times
+□ Time each section
+□ Prepare all commands in advance
+□ Test Docker before recording
+□ Have backup screenshots ready
+□ Test microphone audio quality
+□ Check screen recording quality
+□ Prepare answers for potential questions
+
+===============================================================================
+FINAL TIPS
+===============================================================================
+
+1. SPEAK CLEARLY - Explain what you're doing as you do it
+2. SHOW, DON'T TELL - Let the demo speak for itself
+3. HIGHLIGHT METRICS - Point out timing data clearly
+4. COMPARE RESULTS - Show local vs Docker differences
+5. BE CONFIDENT - You built this, show it off!
+6. STAY ON TIME - 15 minutes max, practice timing
+7. HAVE FUN - Show enthusiasm for your work!
+
+===============================================================================
+GOOD LUCK WITH YOUR PRESENTATION! 🎥🎉
+===============================================================================
+

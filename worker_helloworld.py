@@ -23,13 +23,14 @@ class HelloWorldService(parallel_services_pb2_grpc.HelloWorldServiceServicer):
         """
         Say Hello World N times
         """
-        # Record when we received the request
+        # Record when we received the request (use same time reference as client)
         time_received = int(time.time() * 1000)  # milliseconds
         
         logger.info(f"[{self.worker_id}] Received request: Say Hello World {request.repetitions} times")
         
         try:
-            start_time = time.time()
+            # Use perf_counter for high-precision execution timing
+            start_time = time.perf_counter()
             
             # Execute the task
             result_messages = []
@@ -38,9 +39,14 @@ class HelloWorldService(parallel_services_pb2_grpc.HelloWorldServiceServicer):
             
             result = f"Completed {request.repetitions} Hello World iterations"
             
-            end_time = time.time()
+            end_time = time.perf_counter()
+            # Convert to milliseconds with higher precision
             execution_time_ms = (end_time - start_time) * 1000
-            time_completed = int(end_time * 1000)
+            # Ensure minimum precision (at least 0.01ms for very fast operations)
+            if execution_time_ms < 0.01:
+                execution_time_ms = 0.01
+            
+            time_completed = int(time.time() * 1000)
             
             logger.info(f"[{self.worker_id}] Completed in {execution_time_ms:.2f}ms")
             

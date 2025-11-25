@@ -1,0 +1,385 @@
+================================================================================
+REPORT OUTLINE - PARALLEL COMPUTING WITH DOCKER AND gRPC
+================================================================================
+
+Page 1: Cover Page
+================================================================================
+Report Title: Parallel Computing Using Docker and gRPC: A Performance Analysis
+
+Group Members:
+1. AHMAD ZA'IM BIN ROSLI - 164579
+2. ANDI MUHAMMAD ASYRAF BIN ARIF - 163687
+3. ARDY QAWI BIN HASHIM - 163173
+4. ARIF HAKIM BIN AMIR HAKIM - 161120
+5. MOHAMAD FAIZAL BIN ABDULLAH - 163624
+
+Course: [Course Name]
+Date: [Date]
+
+
+Page 2: Table of Contents
+================================================================================
+1.0 Introduction
+   1.1 Motivation & Problem Statement
+   1.2 Project Objectives
+
+2.0 Methodology & Activities
+   2.1 Team Composition & Division of Tasks
+   2.2 System Architecture
+   2.3 Algorithmic & Logic
+   2.4 Installation & Setup
+
+3.0 Implementation & Deployment
+   3.1 Deployment Environment
+   3.2 Key Code Highlights
+
+4.0 Results & Discussion
+   4.1 Output Verification
+   4.2 Performance Benchmarking
+   4.3 Findings & Experience
+
+5.0 Conclusion
+
+6.0 Reference
+
+
+Page 3: Introduction
+================================================================================
+1.1 Motivation & Problem Statement
+
+[Write 1-2 paragraphs explaining:]
+- Why parallel computing is important
+- The need for distributed systems
+- Challenges in coordinating multiple services
+- Why Docker and gRPC were chosen for this project
+
+
+1.2 Project Objectives
+
+• To install and use cloud infrastructure & platform stacks such as Docker, gRPC and use them for solving a problem.
+
+• To apply gRPC and to compare with any other communication such as web services REST/SOAP, xml-rpc, rpc, RMI or others in parallel or distributed processing using any programming languages such as python, java or C++ for solving a problem that involves multiple invocations for services.
+
+• To benchmark the performance using transaction time or throughput.
+
+
+Page 4: Methodology & Activities
+================================================================================
+2.1 Team Composition & Division of Tasks
+
+[Example structure - customize as needed:]
+
+Member 1 (AHMAD ZA'IM): 
+- Responsible for Master/Coordinator logic implementation
+- Docker Compose configuration
+- Testing and debugging
+
+Member 2 (ANDI MUHAMMAD ASYRAF):
+- Worker service implementation (Hello World Service)
+- gRPC service definitions
+- Documentation
+
+Member 3 (ARDY QAWI):
+- Worker service implementation (Prime Number Service)
+- Performance benchmarking setup
+- Results analysis
+
+Member 4 (ARIF HAKIM):
+- Worker service implementation (String Reverse Service)
+- Client application development
+- Timing metrics implementation
+
+Member 5 (MOHAMAD FAIZAL):
+- Dockerfile creation for all services
+- Network configuration
+- Deployment and testing
+
+
+2.2 System Architecture
+
+[Include ASCII diagram or description:]
+
+Architecture: 1 Client -> 1 Master -> 5 Workers
+
+┌─────────────────────────────────────────────────────────────┐
+│                    Client Application                        │
+│                  (parallel_client.py)                        │
+└─────────────────────────────────────────────────────────────┘
+                          │
+                          ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    Master/Coordinator                        │
+│              (Coordinates worker distribution)              │
+└─────────────────────────────────────────────────────────────┘
+                          │
+        ┌─────────────────┼─────────────────┐
+        │                 │                 │
+        ▼                 ▼                 ▼
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+│   Worker 1   │  │   Worker 2   │  │   Worker 3   │
+│ Hello World  │  │ Prime Finder │  │   Reverse    │
+│ Container 1  │  │ Container 2  │  │ Container 3  │
+└──────────────┘  └──────────────┘  └──────────────┘
+        │                 │                 │
+        └─────────────────┼─────────────────┘
+                          │
+                          ▼
+                    Results Aggregation
+
+
+2.3 Algorithmic & Logic
+
+[Explain your algorithm:]
+
+Data Parallelism Approach:
+- The Master receives a task (e.g., finding prime numbers in a range)
+- The Master splits the data range into chunks
+- Each Worker receives a chunk and processes it independently
+- Workers return results to Master
+- Master aggregates all results
+
+Example: Prime Number Check
+- Input: Find primes from 1 to 10000
+- Master splits: Worker 1 (1-2000), Worker 2 (2001-4000), Worker 3 (4001-6000), Worker 4 (6001-8000), Worker 5 (8001-10000)
+- Each Worker checks if numbers in its range are prime
+- Master collects all prime numbers from all Workers
+- Final result: Complete list of primes from 1-10000
+
+Function Parallelism Approach:
+- Different Workers perform different tasks simultaneously
+- Worker 1: Hello World repetition
+- Worker 2: Prime number finding
+- Worker 3: String reversal
+- Client calls all services in parallel
+- Results are collected and compared
+
+
+2.4 Installation & Setup
+
+Docker Installation:
+1. Download Docker Desktop from https://www.docker.com/products/docker-desktop
+2. Install Docker Desktop for Windows/Mac/Linux
+3. Verify installation: docker --version
+4. Start Docker Desktop application
+
+gRPC Installation (Python):
+1. Install Python 3.8 or higher
+2. Install gRPC libraries:
+   pip install grpcio==1.76.0
+   pip install grpcio-tools==1.76.0
+   pip install protobuf==6.33.0
+
+3. Generate gRPC code from .proto file:
+   python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. parallel_services.proto
+
+Project Setup:
+1. Clone/download project files
+2. Navigate to project directory
+3. Build Docker images: docker-compose -f docker-compose-parallel.yml build
+4. Start containers: docker-compose -f docker-compose-parallel.yml up -d
+
+
+Page 5: Implementation & Deployment
+================================================================================
+3.1 Deployment Environment
+
+Single Machine Setup:
+- All containers run on one physical machine
+- Docker Desktop manages container orchestration
+- Network: Docker bridge network (parallel-network)
+- Ports: 50051, 50052, 50053 (published and forwarded)
+
+Docker Compose Configuration:
+- 3 containers (one per group member's service)
+- Each container runs independently
+- Shared network for inter-container communication
+- Port mapping: Host ports -> Container ports
+
+Container Details:
+- Container 1: helloworld-service (Port 50051)
+- Container 2: prime-service (Port 50052)
+- Container 3: reverse-service (Port 50053)
+
+[Note: Adjust based on actual implementation - if using 5 containers, list all 5]
+
+
+3.2 Key Code Highlights
+
+Client Calling Services (gRPC Stub):
+
+File: parallel_client.py
+Lines: 18-35 (Hello World Service call)
+
+Code snippet:
+```python
+# Connect to service
+channel = grpc.insecure_channel(address)
+stub = parallel_services_pb2_grpc.HelloWorldServiceStub(channel)
+
+# Record time_sent RIGHT BEFORE making the call
+time_sent = int(time.time() * 1000)  # milliseconds
+
+# Create request
+request = parallel_services_pb2.HelloWorldRequest(
+    repetitions=repetitions,
+    time_sent=time_sent
+)
+
+# Make the call
+response = stub.SayHelloWorld(request)
+```
+
+File: parallel_client.py
+Lines: 94-119 (Prime Number Service call)
+- Line 96: Channel creation
+- Line 97: Stub creation
+- Line 119: gRPC call (stub.FindPrimes(request))
+
+File: parallel_client.py
+Lines: 183-208 (String Reverse Service call)
+- Line 169: Channel creation
+- Line 170: Stub creation
+- Line 208: gRPC call (stub.ReverseString(request))
+
+[Note: Current implementation uses Client -> Services directly (no Master).
+If Master-Worker pattern is implemented, show Master code here]
+
+Service Implementation (Workers):
+
+File: worker_helloworld.py
+Lines: 22-56 (HelloWorldService implementation)
+- Line 27: time_received recording
+- Line 32-33: Execution timing start
+- Line 35-38: Task execution (Hello World loop)
+- Line 42: Execution timing end
+- Line 47-56: Response creation with timing metrics
+
+File: worker_prime.py
+Lines: 35-68 (PrimeNumberService implementation)
+- Line 40: time_received recording
+- Line 45: Execution timing start
+- Line 48-51: Prime number finding algorithm
+- Line 53: Execution timing end
+- Line 59-68: Response with prime numbers
+
+File: worker_reverse.py
+Lines: 22-54 (StringReverseService implementation)
+- Line 27: time_received recording
+- Line 32-33: Execution timing start
+- Line 35-38: String reversal loop
+- Line 40: Execution timing end
+- Line 45-54: Response with reversed string
+
+
+Page 6: Results & Discussion
+================================================================================
+4.1 Output Verification
+
+[Screenshot 1: Terminal showing client receiving results from all 3 services]
+
+[Screenshot 2: Docker containers running status]
+Command: docker ps
+
+[Screenshot 3: Complete output with timing metrics]
+
+
+4.2 Performance Benchmarking
+
+Comparison Table: Single Computer vs Multiple Containers
+
+┌─────────────────────────────────────────────────────────────────┐
+│ Service          │ Single Computer │ 3 Containers │ Improvement │
+├─────────────────────────────────────────────────────────────────┤
+│ Hello World      │    X.XX ms      │   X.XX ms     │   X.XX%     │
+│ Prime Finder     │    X.XX ms      │   X.XX ms     │   X.XX%     │
+│ String Reverse   │    X.XX ms     │   X.XX ms     │   X.XX%     │
+├─────────────────────────────────────────────────────────────────┤
+│ Average RTT      │    X.XX ms      │   X.XX ms     │   X.XX%     │
+│ Network Overhead │    X.XX ms      │   X.XX ms     │   X.XX%     │
+└─────────────────────────────────────────────────────────────────┘
+
+[Include actual measurements from your test runs]
+
+Timing Metrics Explanation:
+- Time Sent: Unix timestamp (milliseconds since Jan 1, 1970)
+- Time Received (Server): When server receives request (+network delay)
+- Time Completed (Server): When server finishes processing
+- Time Received (Client): When client gets response
+- Round Trip Time: Total time from sent to received
+- Network Overhead: RTT minus execution time
+
+
+4.3 Findings & Experience
+
+Performance Analysis:
+- [Discuss if containers were faster or slower]
+- [Explain why - network overhead, container overhead, etc.]
+
+Challenges Encountered:
+1. Docker networking issues
+   - Containers not communicating initially
+   - Port forwarding problems
+   - Solution: Proper Docker network configuration
+
+2. Timing synchronization
+   - Clock differences between containers
+   - Solution: Client-side timing with time_sent in request
+
+3. gRPC connection issues
+   - Connection refused errors
+   - Solution: Ensure containers are running and ports are published
+
+4. Performance measurement accuracy
+   - Very fast operations showing 0.00ms
+   - Solution: Used time.perf_counter() for higher precision
+
+Key Learnings:
+- Docker provides good isolation but adds network overhead
+- gRPC is efficient for inter-service communication
+- Timing metrics help identify bottlenecks
+- Container orchestration simplifies deployment
+
+
+Page 7: Conclusion & References
+================================================================================
+5.0 Conclusion
+
+[Write 1-2 paragraphs summarizing:]
+- What was achieved
+- Key findings about parallel computing with Docker and gRPC
+- Performance comparison results
+- Future improvements or extensions
+
+Summary:
+This project successfully demonstrated parallel computing using Docker containers and gRPC communication. We implemented three different services running in separate containers, measured their performance using comprehensive timing metrics, and compared single-machine execution with multi-container distributed execution. The project highlighted the trade-offs between containerization benefits (isolation, scalability) and overhead (network latency, resource usage).
+
+
+6.0 Reference
+
+1. Docker Documentation. (2024). Docker Overview. Retrieved from https://docs.docker.com/
+
+2. gRPC Documentation. (2024). gRPC Introduction. Retrieved from https://grpc.io/docs/
+
+3. Tanenbaum, A. S., & Van Steen, M. (2017). Distributed Systems: Principles and Paradigms (3rd ed.). Pearson.
+
+4. Dean, J., & Ghemawat, S. (2008). MapReduce: Simplified Data Processing on Large Clusters. Communications of the ACM, 51(1), 107-113.
+
+5. Python Software Foundation. (2024). Python gRPC Documentation. Retrieved from https://grpc.io/docs/languages/python/
+
+6. Docker Compose Documentation. (2024). Overview of Docker Compose. Retrieved from https://docs.docker.com/compose/
+
+7. Protobuf Documentation. (2024). Protocol Buffers. Retrieved from https://developers.google.com/protocol-buffers
+
+
+================================================================================
+END OF REPORT OUTLINE
+================================================================================
+
+NOTES FOR COMPLETION:
+- Fill in actual measurements in Section 4.2
+- Add screenshots in Section 4.1
+- Customize team division of tasks in Section 2.1
+- Adjust architecture diagram if using different pattern (e.g., no Master)
+- Update code line numbers based on actual file locations
+- Add actual dates and course information on cover page
+
